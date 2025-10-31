@@ -1,11 +1,23 @@
 import streamlit as st
+import os
+import warnings
+
+# Suppress TensorFlow warnings
+os.environ['TF_CPP_MIN_LOG_LEVEL'] = '2'
+os.environ['CUDA_VISIBLE_DEVICES'] = '-1'  # Disable GPU, use CPU only
+warnings.filterwarnings('ignore')
+
 import tensorflow as tf
 from tensorflow.keras.preprocessing import image
 import numpy as np
 from PIL import Image
 
 # Load the trained model
-model = tf.keras.models.load_model("mask_detector.h5")
+@st.cache_resource
+def load_model():
+    return tf.keras.models.load_model("mask_detector.h5", compile=False)
+
+model = load_model()
 
 st.title("😷 DNA Facial Mask Detection")
 st.write("Upload an image to check whether the person is wearing a mask or not.")
@@ -23,7 +35,8 @@ if uploaded_file is not None:
     x = np.expand_dims(x, axis=0)
     x = x / 255.0
 
-    prediction = model.predict(x)
+    # Make prediction with verbose=0 to suppress logs
+    prediction = model.predict(x, verbose=0)
     result = "Mask Detected" if prediction[0][0] < 0.5 else "No Mask Detected"
 
     st.subheader(f"Prediction: {result}")
